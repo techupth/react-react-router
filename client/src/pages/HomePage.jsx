@@ -1,10 +1,12 @@
 import { useState, useEffect } from "react";
+import { useNavigate, Link } from "react-router-dom";
 import axios from "axios";
 
 function HomePage() {
   const [products, setProducts] = useState([]);
   const [isError, setIsError] = useState(null);
   const [isLoading, setIsLoading] = useState(null);
+  const navigate = useNavigate();
 
   const getProducts = async () => {
     try {
@@ -21,22 +23,37 @@ function HomePage() {
   useEffect(() => {
     getProducts();
   }, []);
+
+  const handleDelete = async (productId) => {
+    try {
+      await axios.delete(`http://localhost:4001/products/${productId}`);
+      getProducts(); // Refresh the list after deletion
+    } catch (error) {
+      console.error("Error deleting product:", error);
+    }
+  };
+
   return (
     <div>
       <div className="app-wrapper">
         <h1 className="app-title">Products</h1>
-        <button>Create Product</button>
+        <Link to="/products/create">
+          <button>Create Product</button>
+        </Link>
       </div>
       <div className="product-list">
         {products.map((product) => {
           return (
-            <div className="product">
+            <div key={product.id} className="product">
               <div className="product-preview">
                 <img
-                  src="https://via.placeholder.com/250/250"
-                  alt="some product"
+                  src={product.image || "https://via.placeholder.com/250/250"}
+                  alt={product.name}
                   width="250"
                   height="250"
+                  onError={(e) => {
+                    e.target.src = "https://via.placeholder.com/250/250";
+                  }}
                 />
               </div>
               <div className="product-detail">
@@ -44,12 +61,21 @@ function HomePage() {
                 <h2>Product price: {product.price}</h2>
                 <p>Product description: {product.description} </p>
                 <div className="product-actions">
-                  <button className="view-button">View</button>
-                  <button className="edit-button">Edit</button>
+                  <Link to={`/products/${product.id}`}>
+                    <button className="view-button">View</button>
+                  </Link>
+                  <Link to={`/products/${product.id}/edit`}>
+                    <button className="edit-button">Edit</button>
+                  </Link>
                 </div>
               </div>
 
-              <button className="delete-button">x</button>
+              <button 
+                className="delete-button" 
+                onClick={() => handleDelete(product.id)}
+              >
+                x
+              </button>
             </div>
           );
         })}
